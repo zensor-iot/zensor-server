@@ -247,11 +247,11 @@ var _ = Describe("MaintenanceExecutionController", func() {
 			})
 		})
 
-		When("execution scheduled date is in the future", func() {
-			It("should return bad request", func() {
+		When("execution scheduled date is in the future and it is not the next pending one", func() {
+			It("should return conflict", func() {
 				mockExecutionService.EXPECT().
 					MarkExecutionCompleted(gomock.Any(), shareddomain.ID(executionID), "user@example.com", nil).
-					Return(maintenance_usecases.ErrExecutionScheduledInFuture)
+					Return(maintenance_usecases.ErrExecutionNotNextPending)
 
 				body, _ := json.Marshal(completeRequest)
 				request = httptest.NewRequest(http.MethodPost, "/v1/maintenance/executions/"+executionID+"/complete", bytes.NewReader(body))
@@ -260,7 +260,7 @@ var _ = Describe("MaintenanceExecutionController", func() {
 				router.ServeHTTP(recorder, request)
 
 				Expect(recorder.Code).To(Equal(http.StatusConflict))
-				Expect(recorder.Body.String()).To(ContainSubstring("cannot complete maintenance execution before its scheduled date"))
+				Expect(recorder.Body.String()).To(ContainSubstring("only the next pending maintenance execution can be completed before its scheduled date"))
 			})
 		})
 

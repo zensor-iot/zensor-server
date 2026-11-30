@@ -78,6 +78,26 @@ func (r *SimpleExecutionRepository) FindAllByActivity(
 	return result, total, nil
 }
 
+func (r *SimpleExecutionRepository) FindNextPendingByActivity(ctx context.Context, activityID shareddomain.ID) (maintenanceDomain.Execution, error) {
+	var entity internal.Execution
+	err := r.orm.
+		WithContext(ctx).
+		Where("activity_id = ? AND completed_at IS NULL AND deleted_at IS NULL", activityID.String()).
+		Order("scheduled_date ASC").
+		First(&entity).
+		Error()
+
+	if errors.Is(err, sql.ErrRecordNotFound) {
+		return maintenanceDomain.Execution{}, usecases.ErrExecutionNotFound
+	}
+
+	if err != nil {
+		return maintenanceDomain.Execution{}, fmt.Errorf("database query: %w", err)
+	}
+
+	return entity.ToDomain(), nil
+}
+
 func (r *SimpleExecutionRepository) FindByActivityAndScheduledDate(ctx context.Context, activityID shareddomain.ID, scheduledDate time.Time) (maintenanceDomain.Execution, error) {
 	var entity internal.Execution
 	err := r.orm.

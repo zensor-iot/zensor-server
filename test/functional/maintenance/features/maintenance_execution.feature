@@ -39,8 +39,17 @@ Feature: Maintenance Execution Management
     And the response should contain field value "notes" set to "Replaced filter"
     And the response should contain field value "service_type" set to "Regular Service"
 
-  Scenario: Cannot mark a future maintenance execution as completed
+  Scenario: Complete the next pending execution before its scheduled date
     Given a future maintenance execution exists for the activity
+    When I mark the maintenance execution as completed by "user@test.com"
+    And wait for 50ms
+    And I get the maintenance execution by its ID
+    Then the response status code should be 200
+    And the response should contain a completed maintenance execution
+
+  Scenario: Cannot complete an execution that is not the next pending one
+    Given a future maintenance execution exists for the activity
+    And a later future maintenance execution exists for the activity
     When I mark the maintenance execution as completed by "user@test.com"
     Then the response status code should be 409
 

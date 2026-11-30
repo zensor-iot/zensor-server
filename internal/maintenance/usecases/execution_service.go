@@ -109,7 +109,17 @@ func (s *SimpleExecutionService) MarkExecutionCompleted(ctx context.Context, id 
 	}
 
 	if execution.IsScheduledInTheFuture(time.Now()) {
-		return ErrExecutionScheduledInFuture
+		nextPending, err := s.repository.FindNextPendingByActivity(ctx, execution.ActivityID)
+		if err != nil {
+			if errors.Is(err, ErrExecutionNotFound) {
+				return ErrExecutionNotFound
+			}
+			return fmt.Errorf("getting next pending execution: %w", err)
+		}
+
+		if nextPending.ID != id {
+			return ErrExecutionNotNextPending
+		}
 	}
 
 	err = s.repository.MarkCompleted(ctx, id, completedBy, fieldValues)

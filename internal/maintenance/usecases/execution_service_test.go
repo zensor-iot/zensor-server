@@ -300,8 +300,8 @@ var _ = Describe("MaintenanceExecutionService", func() {
 			})
 		})
 
-		When("scheduled date is in the future", func() {
-			It("should return ErrExecutionScheduledInFuture without marking completed", func() {
+		When("scheduled date is in the future and it is the next pending execution", func() {
+			It("should mark it completed", func() {
 				futureExecution, _ := maintenanceDomain.NewExecutionBuilder().
 					WithActivityID(execution.ActivityID).
 					WithScheduledDate(time.Now().Add(24 * time.Hour)).
@@ -312,9 +312,61 @@ var _ = Describe("MaintenanceExecutionService", func() {
 				mockRepository.EXPECT().
 					GetByID(gomock.Any(), execution.ID).
 					Return(futureExecution, nil)
+				mockRepository.EXPECT().
+					FindNextPendingByActivity(gomock.Any(), execution.ActivityID).
+					Return(futureExecution, nil)
+				mockRepository.EXPECT().
+					MarkCompleted(gomock.Any(), execution.ID, completedBy, nil).
+					Return(nil)
 
 				err := service.MarkExecutionCompleted(context.Background(), execution.ID, completedBy, nil)
-				Expect(err).To(MatchError(maintenanceUsecases.ErrExecutionScheduledInFuture))
+				Expect(err).NotTo(HaveOccurred())
+			})
+		})
+
+		When("scheduled date is in the future and a soon-to-happen execution is still pending", func() {
+			It("should return ErrExecutionNotNextPending without marking completed", func() {
+				nextPending, _ := maintenanceDomain.NewExecutionBuilder().
+					WithActivityID(execution.ActivityID).
+					WithScheduledDate(time.Now().Add(24 * time.Hour)).
+					Build()
+				nextPending.ID = shareddomain.ID("previous-execution")
+
+				laterExecution, _ := maintenanceDomain.NewExecutionBuilder().
+					WithActivityID(execution.ActivityID).
+					WithScheduledDate(time.Now().Add(48 * time.Hour)).
+					Build()
+				laterExecution.ID = execution.ID
+
+				mockRepository.EXPECT().
+					GetByID(gomock.Any(), execution.ID).
+					Return(laterExecution, nil)
+				mockRepository.EXPECT().
+					FindNextPendingByActivity(gomock.Any(), execution.ActivityID).
+					Return(nextPending, nil)
+
+				err := service.MarkExecutionCompleted(context.Background(), execution.ID, completedBy, nil)
+				Expect(err).To(MatchError(maintenanceUsecases.ErrExecutionNotNextPending))
+			})
+		})
+
+		When("scheduled date is due and a later execution is still pending", func() {
+			It("should mark it completed without checking the next pending one", func() {
+				dueExecution, _ := maintenanceDomain.NewExecutionBuilder().
+					WithActivityID(execution.ActivityID).
+					WithScheduledDate(time.Now().Add(-24 * time.Hour)).
+					Build()
+				dueExecution.ID = execution.ID
+
+				mockRepository.EXPECT().
+					GetByID(gomock.Any(), execution.ID).
+					Return(dueExecution, nil)
+				mockRepository.EXPECT().
+					MarkCompleted(gomock.Any(), execution.ID, completedBy, nil).
+					Return(nil)
+
+				err := service.MarkExecutionCompleted(context.Background(), execution.ID, completedBy, nil)
+				Expect(err).NotTo(HaveOccurred())
 			})
 		})
 	})

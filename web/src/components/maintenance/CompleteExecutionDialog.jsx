@@ -44,8 +44,15 @@ export function CompleteExecutionForm({ activity, execution, userEmail, onCancel
       await maintenanceApi.completeExecution(execution.id, completedBy, buildFieldValues(fields, values))
       showSuccess(`“${activity.name}” quedó como hecha`)
       onCompleted()
-    } catch {
-      showError('Revisa tu conexión y vuelve a intentarlo.', 'No se pudo marcar como hecha')
+    } catch (error) {
+      if (error?.message?.includes('409')) {
+        showError(
+          'Solo puedes adelantar la próxima actividad pendiente. Cierra este panel y elige la que sigue.',
+          'No se puede adelantar esta actividad',
+        )
+      } else {
+        showError('Revisa tu conexión y vuelve a intentarlo.', 'No se pudo marcar como hecha')
+      }
     } finally {
       setSubmitting(false)
     }
