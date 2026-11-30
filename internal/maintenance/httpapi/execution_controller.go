@@ -14,12 +14,12 @@ import (
 )
 
 const (
-	createExecutionErrMessage            = "failed to create maintenance execution"
-	getExecutionErrMessage               = "failed to get maintenance execution"
-	markCompletedErrMessage              = "failed to mark execution as completed"
-	executionNotFoundErrMessage          = "maintenance execution not found"
-	executionAlreadyCompletedErrMessage  = "maintenance execution is already completed"
-	executionScheduledInFutureErrMessage = "cannot complete maintenance execution before its scheduled date"
+	createExecutionErrMessage           = "failed to create maintenance execution"
+	getExecutionErrMessage              = "failed to get maintenance execution"
+	markCompletedErrMessage             = "failed to mark execution as completed"
+	executionNotFoundErrMessage         = "maintenance execution not found"
+	executionAlreadyCompletedErrMessage = "maintenance execution is already completed"
+	executionNotNextPendingErrMessage   = "only the next pending maintenance execution can be completed before its scheduled date"
 )
 
 func NewExecutionController(
@@ -120,8 +120,8 @@ func (c *ExecutionController) markCompleted() http.HandlerFunc {
 				http.Error(w, executionNotFoundErrMessage, http.StatusNotFound)
 				return
 			}
-			if errors.Is(err, usecases.ErrExecutionScheduledInFuture) {
-				http.Error(w, executionScheduledInFutureErrMessage, http.StatusConflict)
+			if errors.Is(err, usecases.ErrExecutionNotNextPending) {
+				http.Error(w, executionNotNextPendingErrMessage, http.StatusConflict)
 				return
 			}
 			slog.Error("marking execution as completed", slog.String("error", err.Error()))
