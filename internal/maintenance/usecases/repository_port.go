@@ -12,9 +12,9 @@ import (
 )
 
 var (
-	ErrActivityNotFound           = errors.New("activity not found")
-	ErrExecutionNotFound          = errors.New("execution not found")
-	ErrExecutionScheduledInFuture = errors.New("maintenance execution scheduled date is in the future")
+	ErrActivityNotFound        = errors.New("activity not found")
+	ErrExecutionNotFound       = errors.New("execution not found")
+	ErrExecutionNotNextPending = errors.New("maintenance execution is not the next pending one for its activity")
 )
 
 type Pagination struct {
@@ -40,6 +40,7 @@ type ExecutionRepository interface {
 	Create(ctx context.Context, execution maintenanceDomain.Execution) error
 	GetByID(ctx context.Context, id shareddomain.ID) (maintenanceDomain.Execution, error)
 	FindAllByActivity(ctx context.Context, activityID shareddomain.ID, pagination Pagination) ([]maintenanceDomain.Execution, int, error)
+	FindNextPendingByActivity(ctx context.Context, activityID shareddomain.ID) (maintenanceDomain.Execution, error)
 	FindByActivityAndScheduledDate(ctx context.Context, activityID shareddomain.ID, scheduledDate time.Time) (maintenanceDomain.Execution, error)
 	Update(ctx context.Context, execution maintenanceDomain.Execution) error
 	MarkCompleted(ctx context.Context, id shareddomain.ID, completedBy string, fieldValues map[string]any) error

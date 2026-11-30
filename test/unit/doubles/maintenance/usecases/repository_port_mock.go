@@ -231,6 +231,21 @@ func (mr *MockExecutionRepositoryMockRecorder) FindByActivityAndScheduledDate(ct
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindByActivityAndScheduledDate", reflect.TypeOf((*MockExecutionRepository)(nil).FindByActivityAndScheduledDate), ctx, activityID, scheduledDate)
 }
 
+// FindNextPendingByActivity mocks base method.
+func (m *MockExecutionRepository) FindNextPendingByActivity(ctx context.Context, activityID domain0.ID) (domain.Execution, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindNextPendingByActivity", ctx, activityID)
+	ret0, _ := ret[0].(domain.Execution)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindNextPendingByActivity indicates an expected call of FindNextPendingByActivity.
+func (mr *MockExecutionRepositoryMockRecorder) FindNextPendingByActivity(ctx, activityID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindNextPendingByActivity", reflect.TypeOf((*MockExecutionRepository)(nil).FindNextPendingByActivity), ctx, activityID)
+}
+
 // FindOverdueExecutions mocks base method.
 func (m *MockExecutionRepository) FindOverdueExecutions(ctx context.Context) ([]usecases.ExecutionWithActivity, error) {
 	m.ctrl.T.Helper()

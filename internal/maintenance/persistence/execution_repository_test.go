@@ -103,6 +103,55 @@ var _ = ginkgo.Describe("MaintenanceExecutionRepository", func() {
 		})
 	})
 
+	ginkgo.Context("FindNextPendingByActivity", func() {
+		var activityID shareddomain.ID
+		var nextPending, laterPending maintenanceDomain.Execution
+
+		ginkgo.BeforeEach(func() {
+			activityID = shareddomain.ID(utils.GenerateUUID())
+
+			nextPending, _ = maintenanceDomain.NewExecutionBuilder().
+				WithActivityID(activityID).
+				WithScheduledDate(time.Now().AddDate(0, 0, 2)).
+				Build()
+			laterPending, _ = maintenanceDomain.NewExecutionBuilder().
+				WithActivityID(activityID).
+				WithScheduledDate(time.Now().AddDate(0, 0, 30)).
+				Build()
+
+			_ = repo.Create(ctx, laterPending)
+			_ = repo.Create(ctx, nextPending)
+		})
+
+		ginkgo.When("several executions are pending", func() {
+			ginkgo.It("should return the one with the earliest scheduled date", func() {
+				result, err := repo.FindNextPendingByActivity(ctx, activityID)
+				gomega.Expect(err).NotTo(gomega.HaveOccurred())
+				gomega.Expect(result.ID).To(gomega.Equal(nextPending.ID))
+			})
+		})
+
+		ginkgo.When("the earliest execution is already completed", func() {
+			ginkgo.It("should return the next one still pending", func() {
+				err := repo.MarkCompleted(ctx, nextPending.ID, "user@test.com", nil)
+				gomega.Expect(err).NotTo(gomega.HaveOccurred())
+
+				result, err := repo.FindNextPendingByActivity(ctx, activityID)
+				gomega.Expect(err).NotTo(gomega.HaveOccurred())
+				gomega.Expect(result.ID).To(gomega.Equal(laterPending.ID))
+			})
+		})
+
+		ginkgo.When("no execution is pending", func() {
+			ginkgo.It("should return ErrExecutionNotFound", func() {
+				emptyActivityID := shareddomain.ID(utils.GenerateUUID())
+
+				_, err := repo.FindNextPendingByActivity(ctx, emptyActivityID)
+				gomega.Expect(err).To(gomega.MatchError(maintenanceUsecases.ErrExecutionNotFound))
+			})
+		})
+	})
+
 	ginkgo.Context("FindAllByActivity", func() {
 		var activityID shareddomain.ID
 		var executions []maintenanceDomain.Execution
