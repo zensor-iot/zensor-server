@@ -46,6 +46,44 @@ var _ = Describe("Execution", func() {
 				Expect(execution.FieldValues).To(HaveKeyWithValue("notes", "prefilled"))
 			})
 		})
+
+		When("the execution is completed", func() {
+			It("should record the completion timestamp", func() {
+				before := time.Now().Add(-1 * time.Second)
+				execution.MarkCompleted("user@example.com", nil)
+				after := time.Now()
+
+				Expect(execution.CompletedAt).NotTo(BeNil())
+				Expect(execution.CompletedAt.Time).To(BeTemporally(">=", before))
+				Expect(execution.CompletedAt.Time).To(BeTemporally("<=", after))
+			})
+
+			It("should reset the overdue days to zero", func() {
+				execution.OverdueDays = 5
+
+				execution.MarkCompleted("user@example.com", nil)
+
+				Expect(execution.OverdueDays).To(BeZero())
+			})
+		})
+
+		When("the execution is completed before its scheduled date", func() {
+			It("should record the timestamp and keep the overdue days at zero", func() {
+				ahead, err := maintenanceDomain.NewExecutionBuilder().
+					WithActivityID(shareddomain.ID(utils.GenerateUUID())).
+					WithScheduledDate(time.Now().AddDate(0, 0, 3)).
+					WithFieldValues(map[string]any{"notes": "done early"}).
+					Build()
+				Expect(err).NotTo(HaveOccurred())
+
+				ahead.MarkCompleted("user@example.com", nil)
+
+				Expect(ahead.IsCompleted()).To(BeTrue())
+				Expect(ahead.CompletedAt).NotTo(BeNil())
+				Expect(ahead.OverdueDays).To(BeZero())
+				Expect(ahead.CalculateOverdueDays(time.Now())).To(BeZero())
+			})
+		})
 	})
 
 	Context("NotificationDaysSent", func() {
