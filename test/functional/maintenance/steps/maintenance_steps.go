@@ -317,10 +317,10 @@ func (fc *FeatureContext) aMaintenanceExecutionExistsForTheActivity() error {
 	return nil
 }
 
-func (fc *FeatureContext) aFutureMaintenanceExecutionExistsForTheActivity() error {
-	scheduledDate := time.Now().Add(48 * time.Hour)
+func (fc *FeatureContext) createFutureMaintenanceExecutionForTheActivity(hoursAhead int, serviceType string) error {
+	scheduledDate := time.Now().Add(time.Duration(hoursAhead) * time.Hour)
 	fieldValues := map[string]any{
-		"service_type": "Future Service",
+		"service_type": serviceType,
 	}
 
 	resp, err := fc.createMaintenanceExecution(fc.maintenanceActivityID, scheduledDate, fieldValues)
@@ -344,6 +344,14 @@ func (fc *FeatureContext) aFutureMaintenanceExecutionExistsForTheActivity() erro
 	}
 
 	return nil
+}
+
+func (fc *FeatureContext) aFutureMaintenanceExecutionExistsForTheActivity() error {
+	return fc.createFutureMaintenanceExecutionForTheActivity(48, "Future Service")
+}
+
+func (fc *FeatureContext) aLaterFutureMaintenanceExecutionExistsForTheActivity() error {
+	return fc.createFutureMaintenanceExecutionForTheActivity(72, "Later Future Service")
 }
 
 func (fc *FeatureContext) anOverdueMaintenanceExecutionExistsForTheActivity() error {
