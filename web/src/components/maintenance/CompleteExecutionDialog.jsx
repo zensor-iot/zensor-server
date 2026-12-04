@@ -9,6 +9,7 @@ import {
   dueLabel,
   executionStatus,
   initialFieldValues,
+  isDue,
   missingRequiredFields,
 } from '../../utils/maintenanceSchedule'
 
@@ -60,6 +61,12 @@ export function CompleteExecutionForm({ activity, execution, userEmail, onCancel
 
   return (
     <Form onSubmit={handleSubmit} noValidate>
+      {!isDue(execution) && (
+        <p className="m-0 text-body-sm text-muted">
+          Esta fecha todavía no toca: al guardar quedará como hecha por adelantado.
+        </p>
+      )}
+
       <Field label="Hecha por" required error={errors.completedBy}>
         {props => (
           <Input {...props} type="text" autoComplete="email" value={completedBy} onChange={e => setCompletedBy(e.target.value)} />
@@ -92,7 +99,7 @@ export function CompleteExecutionForm({ activity, execution, userEmail, onCancel
 
       <FormActions>
         <Button type="submit" icon={Check} disabled={submitting}>
-          {submitting ? 'Guardando…' : 'Marcar como hecha'}
+          {submitting ? 'Guardando…' : isDue(execution) ? 'Marcar como hecha' : 'Adelantar y marcar como hecha'}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={submitting}>
           Cancelar

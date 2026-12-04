@@ -69,11 +69,9 @@ const MaintenanceUpNext = () => {
                         {dueLabel(execution.scheduled_date)} · {formatDateTime(execution.scheduled_date)}
                       </span>
                     </div>
-                    {isDue(execution) && (
-                      <Button variant="secondary" icon={Check} onClick={() => setCompleting({ activity, execution })}>
-                        Marcar como hecha
-                      </Button>
-                    )}
+                    <Button variant="secondary" icon={Check} onClick={() => setCompleting({ activity, execution })}>
+                      {isDue(execution) ? 'Marcar como hecha' : 'Adelantar y marcar como hecha'}
+                    </Button>
                   </div>
                 </Card>
               </li>
