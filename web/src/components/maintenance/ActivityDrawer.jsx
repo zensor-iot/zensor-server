@@ -75,13 +75,14 @@ function ActivityDetail({ item, onComplete }) {
               <StatusPill tone={nextStatus.tone}>{nextStatus.label}</StatusPill>
             </div>
             <p className="m-0 text-body-sm text-muted">{dueLabel(next.scheduled_date)}</p>
-            {isDue(next) ? (
-              <Button icon={Check} onClick={() => onComplete(next)} className="self-start">
-                Marcar como hecha
-              </Button>
-            ) : (
-              <p className="m-0 text-body-sm text-muted">Podrás marcarla como hecha desde el momento en que toque.</p>
+            {!isDue(next) && (
+              <p className="m-0 text-body-sm text-muted">
+                Puedes adelantarla si ya la hiciste. Solo esta fecha, la próxima pendiente de la actividad.
+              </p>
             )}
+            <Button icon={Check} onClick={() => onComplete(next)} className="self-start">
+              {isDue(next) ? 'Marcar como hecha' : 'Adelantar y marcar como hecha'}
+            </Button>
           </div>
         ) : (
           <p className="m-0 text-body-sm text-muted">No hay fechas pendientes. Zensor creará la próxima según el calendario.</p>
